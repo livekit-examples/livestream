@@ -2,6 +2,9 @@
   "name": "nextjs-livestream",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=19"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -16,7 +19,7 @@
     "js-confetti": "^0.11.0",
     "jsonwebtoken": "^9.0.2",
     "livekit-client": "^2.26.3",
-    "livekit-server-sdk": "^1.2.7",
+    "livekit-server-sdk": "^2.20.2",
     "next": "14.0.1",
     "react": "^18",
     "react-dom": "^18",

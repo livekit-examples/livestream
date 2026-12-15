@@ -5,15 +5,17 @@ import {
   AccessToken,
   CreateIngressOptions,
   IngressAudioEncodingPreset,
+  IngressAudioOptions,
   IngressClient,
   IngressInfo,
   IngressInput,
   IngressVideoEncodingPreset,
+  IngressVideoOptions,
   ParticipantInfo,
   ParticipantPermission,
   RoomServiceClient,
+  TrackSource,
 } from "livekit-server-sdk";
-import { TrackSource } from "livekit-server-sdk/dist/proto/livekit_models";
 
 export type RoomMetadata = {
   creator_identity: string;
@@ -109,7 +111,11 @@ export class Controller {
     const httpUrl = process.env
       .LIVEKIT_WS_URL!.replace("wss://", "https://")
       .replace("ws://", "http://");
-    this.ingressService = new IngressClient(httpUrl);
+    this.ingressService = new IngressClient(
+      httpUrl,
+      process.env.LIVEKIT_API_KEY!,
+      process.env.LIVEKIT_API_SECRET!
+    );
     this.roomService = new RoomServiceClient(
       httpUrl,
       process.env.LIVEKIT_API_KEY!,
@@ -141,17 +147,23 @@ export class Controller {
     };
 
     if (ingress_type === "whip") {
-      // https://docs.livekit.io/egress-ingress/ingress/overview/#bypass-transcoding-for-whip-sessions
-      options.bypassTranscoding = true;
+      // Forward WHIP media as-is instead of transcoding it
+      options.enableTranscoding = false;
     } else {
-      options.video = {
+      options.video = new IngressVideoOptions({
         source: TrackSource.CAMERA,
-        preset: IngressVideoEncodingPreset.H264_1080P_30FPS_3_LAYERS,
-      };
-      options.audio = {
+        encodingOptions: {
+          case: "preset",
+          value: IngressVideoEncodingPreset.H264_1080P_30FPS_3_LAYERS,
+        },
+      });
+      options.audio = new IngressAudioOptions({
         source: TrackSource.MICROPHONE,
-        preset: IngressAudioEncodingPreset.OPUS_STEREO_96KBPS,
-      };
+        encodingOptions: {
+          case: "preset",
+          value: IngressAudioEncodingPreset.OPUS_STEREO_96KBPS,
+        },
+      });
     }
 
     const ingress = await this.ingressService.createIngress(
@@ -189,7 +201,7 @@ export class Controller {
       auth_token: authToken,
       connection_details: {
         ws_url: process.env.LIVEKIT_WS_URL!,
-        token: at.toJwt(),
+        token: await at.toJwt(),
       },
     };
   }
@@ -224,7 +236,7 @@ export class Controller {
 
     const connection_details = {
       ws_url: process.env.LIVEKIT_WS_URL!,
-      token: at.toJwt(),
+      token: await at.toJwt(),
     };
 
     const authToken = this.createAuthToken(roomName, metadata.creator_identity);
@@ -290,7 +302,7 @@ export class Controller {
       auth_token: authToken,
       connection_details: {
         ws_url: process.env.LIVEKIT_WS_URL!,
-        token: at.toJwt(),
+        token: await at.toJwt(),
       },
     };
   }
@@ -314,7 +326,8 @@ export class Controller {
       session.room_name,
       identity
     );
-    const permission = participant.permission || ({} as ParticipantPermission);
+    const permission: Partial<ParticipantPermission> =
+      participant.permission ?? {};
 
     const metadata = this.getOrCreateParticipantMetadata(participant);
     metadata.invited_to_stage = true;
@@ -362,7 +375,8 @@ export class Controller {
       session.identity
     );
 
-    const permission = participant.permission || ({} as ParticipantPermission);
+    const permission: Partial<ParticipantPermission> =
+      participant.permission ?? {};
     const metadata = this.getOrCreateParticipantMetadata(participant);
 
     // Reset everything and disallow them from publishing (this will un-publish them automatically)
@@ -384,7 +398,8 @@ export class Controller {
       session.identity
     );
 
-    const permission = participant.permission || ({} as ParticipantPermission);
+    const permission: Partial<ParticipantPermission> =
+      participant.permission ?? {};
     const metadata = this.getOrCreateParticipantMetadata(participant);
     metadata.hand_raised = true;
 
