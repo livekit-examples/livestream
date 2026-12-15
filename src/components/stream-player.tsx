@@ -43,7 +43,7 @@ function ConfettiCanvas() {
 }
 
 export function StreamPlayer({ isHost = false }) {
-  const [_, copy] = useCopyToClipboard();
+  const [, copy] = useCopyToClipboard();
 
   const { metadata, name: roomName } = useRoomInfo();
   const roomState = useConnectionState();
