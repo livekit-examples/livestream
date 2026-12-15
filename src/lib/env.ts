@@ -1,11 +1,19 @@
 const REQUIRED_ENV = [
-  "LIVEKIT_WS_URL",
+  "LIVEKIT_URL",
   "LIVEKIT_API_KEY",
   "LIVEKIT_API_SECRET",
 ] as const;
 
+// LIVEKIT_URL is the name the LiveKit SDKs and CLI use. Older deployments of
+// this example set LIVEKIT_WS_URL instead, so it is still accepted.
+function liveKitUrl(): string | undefined {
+  return process.env.LIVEKIT_URL || process.env.LIVEKIT_WS_URL;
+}
+
 export function missingEnv(): string[] {
-  return REQUIRED_ENV.filter((name) => !process.env[name]);
+  return REQUIRED_ENV.filter((name) =>
+    name === "LIVEKIT_URL" ? !liveKitUrl() : !process.env[name]
+  );
 }
 
 export function missingEnvMessage(missing: string[]): string {
@@ -23,7 +31,7 @@ export function getLiveKitEnv() {
     throw new Error(missingEnvMessage(missing));
   }
 
-  const wsUrl = process.env.LIVEKIT_WS_URL!;
+  const wsUrl = liveKitUrl()!;
   return {
     wsUrl,
     httpUrl: wsUrl.replace("wss://", "https://").replace("ws://", "http://"),
