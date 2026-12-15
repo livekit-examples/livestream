@@ -3,9 +3,8 @@ import { Controller, CreateIngressParams } from "@/lib/controller";
 // TODO: validate request with Zod
 
 export async function POST(req: Request) {
-  const controller = new Controller();
-
   try {
+    const controller = new Controller();
     const reqBody = await req.json();
     const response = await controller.createIngress(
       reqBody as CreateIngressParams

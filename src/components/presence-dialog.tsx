@@ -4,7 +4,7 @@ import { ParticipantMetadata, RoomMetadata } from "@/lib/controller";
 import {
   useLocalParticipant,
   useParticipants,
-  useRoomContext,
+  useRoomInfo,
 } from "@livekit/components-react";
 import { Cross1Icon, PersonIcon } from "@radix-ui/react-icons";
 import {
@@ -30,9 +30,8 @@ function ParticipantListItem({
   const authToken = useAuthToken();
   const participantMetadata = (participant.metadata &&
     JSON.parse(participant.metadata)) as ParticipantMetadata;
-  const room = useRoomContext();
-  const roomMetadata = (room.metadata &&
-    JSON.parse(room.metadata)) as RoomMetadata;
+  const { metadata } = useRoomInfo();
+  const roomMetadata = (metadata && JSON.parse(metadata)) as RoomMetadata;
 
   const onInvite = async () => {
     // TODO: optimistic update
@@ -73,7 +72,9 @@ function ParticipantListItem({
     });
   };
 
-  function HostActions() {
+  // Plain render helpers (not components), so they are not remounted on
+  // every render of ParticipantListItem.
+  function renderHostActions() {
     if (!isCurrentUser) {
       if (
         participantMetadata.invited_to_stage &&
@@ -111,7 +112,7 @@ function ParticipantListItem({
     }
   }
 
-  function ViewerActions() {
+  function renderViewerActions() {
     if (isCurrentUser) {
       if (
         participantMetadata.invited_to_stage &&
@@ -172,9 +173,9 @@ function ParticipantListItem({
         </Text>
       </Flex>
       {isHost && roomMetadata.allow_participation ? (
-        <HostActions />
+        renderHostActions()
       ) : (
-        <ViewerActions />
+        renderViewerActions()
       )}
     </Flex>
   );

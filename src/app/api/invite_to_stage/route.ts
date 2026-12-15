@@ -7,9 +7,8 @@ import {
 // TODO: validate request with Zod
 
 export async function POST(req: Request) {
-  const controller = new Controller();
-
   try {
+    const controller = new Controller();
     const session = getSessionFromReq(req);
     const reqBody = await req.json();
     await controller.inviteToStage(session, reqBody as InviteToStageParams);

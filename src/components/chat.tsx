@@ -16,7 +16,7 @@ import {
   Text,
   TextField,
 } from "@radix-ui/themes";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 function ChatMessage({ message }: { message: ReceivedChatMessage }) {
   const { localParticipant } = useLocalParticipant();
@@ -55,18 +55,8 @@ export function Chat() {
     metadata ? JSON.parse(metadata) : {}
   ) as RoomMetadata;
 
-  // HACK: why do we get duplicate messages?
-  const messages = useMemo(() => {
-    const timestamps = chatMessages.map((msg) => msg.timestamp);
-    const filtered = chatMessages.filter(
-      (msg, i) => !timestamps.includes(msg.timestamp, i + 1)
-    );
-
-    return filtered;
-  }, [chatMessages]);
-
   const onSend = async () => {
-    if (draft.trim().length && send) {
+    if (draft.trim().length) {
       setDraft("");
       await send(draft);
     }
@@ -85,14 +75,14 @@ export function Chat() {
         className="flex-1 h-full px-2 overflow-y-auto"
         gap="2"
       >
-        {messages.map((msg) => (
-          <ChatMessage message={msg} key={msg.timestamp} />
+        {chatMessages.map((msg) => (
+          <ChatMessage message={msg} key={msg.id} />
         ))}
       </Flex>
       <Box>
         <Flex gap="2" py="2" px="4" mt="4" className="border-t border-accent-5">
           <Box className="flex-1">
-            <TextField.Input
+            <TextField.Root
               disabled={!chatEnabled}
               placeholder={
                 chatEnabled ? "Say something..." : "Chat is disabled"

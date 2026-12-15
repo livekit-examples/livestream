@@ -2,7 +2,6 @@
 
 import { useChat, useDataChannel } from "@livekit/components-react";
 import { Button, Flex, Tooltip } from "@radix-ui/themes";
-import { DataPacket_Kind } from "livekit-client";
 import { useState } from "react";
 
 export function ReactionBar() {
@@ -11,10 +10,8 @@ export function ReactionBar() {
   const { send: sendChat } = useChat();
 
   const onSend = (emoji: string) => {
-    send(encoder.encode(emoji), { kind: DataPacket_Kind.LOSSY });
-    if (sendChat) {
-      sendChat(emoji);
-    }
+    send(encoder.encode(emoji), { reliable: false });
+    void sendChat(emoji);
   };
 
   return (

@@ -16,11 +16,11 @@ cd nextjs-livestream
 npm install
 ```
 
-Create a new LiveKit project at [https://cloud.livekit.io](). Then create a new key in your [project settings](). With the provided credentials, create a new .env.development file and fill out the values below:
+Create a new LiveKit project at [https://cloud.livekit.io](). Then create a new key in your [project settings](). With the provided credentials, copy `.env.example` to `.env.local` (git ignores it) and fill out the values below:
 
 ```
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
-LIVEKIT_WS_URL=<websocket URL starting with wss://>
+LIVEKIT_URL=<websocket URL starting with wss://>
 LIVEKIT_API_KEY=<api key>
 LIVEKIT_API_SECRET=<api secret>
 ```
@@ -43,6 +43,6 @@ You can test it by opening [http://localhost:3000](http://localhost:3000) in a b
 
 This demo is a Next.js app. You can deploy to your Vercel account with one click:
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Flivekit-examples%2Fnextjs-livestream&env=NEXT_PUBLIC_SITE_URL,LIVEKIT_WS_URL,LIVEKIT_API_KEY,LIVEKIT_API_SECRET)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Flivekit-examples%2Fnextjs-livestream&env=LIVEKIT_URL,LIVEKIT_API_KEY,LIVEKIT_API_SECRET)
 
 Refer to the [the Next.js deployment documentation](https://nextjs.org/docs/deployment) for more about deploying to a production environment.

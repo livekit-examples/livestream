@@ -4,22 +4,17 @@ import {
   AudioTrack,
   StartAudio,
   VideoTrack,
+  useConnectionState,
   useDataChannel,
   useLocalParticipant,
-  useMediaDeviceSelect,
   useParticipants,
-  useRoomContext,
+  useRoomInfo,
   useTracks,
 } from "@livekit/components-react";
 import { CopyIcon, EyeClosedIcon, EyeOpenIcon } from "@radix-ui/react-icons";
 import { Avatar, Badge, Button, Flex, Grid, Text } from "@radix-ui/themes";
 import Confetti from "js-confetti";
-import {
-  ConnectionState,
-  LocalVideoTrack,
-  Track,
-  createLocalTracks,
-} from "livekit-client";
+import { ConnectionState, Track } from "livekit-client";
 import { useEffect, useRef, useState } from "react";
 import { MediaDeviceSettings } from "./media-device-settings";
 import { PresenceDialog } from "./presence-dialog";
@@ -48,12 +43,10 @@ function ConfettiCanvas() {
 }
 
 export function StreamPlayer({ isHost = false }) {
-  const [_, copy] = useCopyToClipboard();
+  const [, copy] = useCopyToClipboard();
 
-  const [localVideoTrack, setLocalVideoTrack] = useState<LocalVideoTrack>();
-  const localVideoEl = useRef<HTMLVideoElement>(null);
-
-  const { metadata, name: roomName, state: roomState } = useRoomContext();
+  const { metadata, name: roomName } = useRoomInfo();
+  const roomState = useConnectionState();
   const roomMetadata = (metadata && JSON.parse(metadata)) as RoomMetadata;
   const { localParticipant } = useLocalParticipant();
   const localMetadata = (localParticipant.metadata &&
@@ -69,31 +62,15 @@ export function StreamPlayer({ isHost = false }) {
       })
     : localMetadata?.invited_to_stage && !localMetadata?.hand_raised;
 
-  useEffect(() => {
-    if (canHost) {
-      const createTracks = async () => {
-        const tracks = await createLocalTracks({ audio: true, video: true });
-        const camTrack = tracks.find((t) => t.kind === Track.Kind.Video);
-        if (camTrack && localVideoEl?.current) {
-          camTrack.attach(localVideoEl.current);
-        }
-        setLocalVideoTrack(camTrack as LocalVideoTrack);
-      };
-      void createTracks();
-    }
-  }, [canHost]);
-
-  const { activeDeviceId: activeCameraDeviceId } = useMediaDeviceSelect({
-    kind: "videoinput",
-  });
-
-  useEffect(() => {
-    if (localVideoTrack) {
-      void localVideoTrack.setDeviceId(activeCameraDeviceId);
-    }
-  }, [localVideoTrack, activeCameraDeviceId]);
-
-  const remoteVideoTracks = useTracks([Track.Source.Camera]).filter(
+  // The camera and mic are published by <MediaDeviceSettings />; the local
+  // preview renders that same published track instead of capturing again.
+  const cameraTracks = useTracks([Track.Source.Camera]);
+  const localVideoTrack = cameraTracks.find(
+    (t) =>
+      t.participant.identity === localParticipant.identity &&
+      !t.publication.isMuted
+  );
+  const remoteVideoTracks = cameraTracks.filter(
     (t) => t.participant.identity !== localParticipant.identity
   );
 
@@ -131,10 +108,12 @@ export function StreamPlayer({ isHost = false }) {
                 radius="full"
               />
             </Flex>
-            <video
-              ref={localVideoEl}
-              className="absolute w-full h-full object-contain -scale-x-100 bg-transparent"
-            />
+            {localVideoTrack && (
+              <VideoTrack
+                trackRef={localVideoTrack}
+                className="absolute w-full h-full object-contain -scale-x-100 bg-transparent"
+              />
+            )}
             <div className="absolute w-full h-full">
               <Badge
                 variant="outline"
@@ -181,7 +160,7 @@ export function StreamPlayer({ isHost = false }) {
       <ConfettiCanvas />
       <StartAudio
         label="Click to allow audio playback"
-        className="absolute top-0 h-full w-full bg-gray-2-translucent text-white"
+        className="absolute top-0 h-full w-full bg-[color-mix(in_srgb,var(--gray-2)_70%,transparent)] text-white"
       />
       <div className="absolute top-0 w-full p-2">
         <Flex justify="between" align="end">
@@ -191,7 +170,9 @@ export function StreamPlayer({ isHost = false }) {
               variant="soft"
               disabled={!Boolean(roomName)}
               onClick={() =>
-                copy(`${process.env.NEXT_PUBLIC_SITE_URL}/watch/${roomName}`)
+                copy(
+                  `${process.env.NEXT_PUBLIC_SITE_URL || window.location.origin}/watch/${roomName}`
+                )
               }
             >
               {roomState === ConnectionState.Connected ? (

@@ -5,15 +5,18 @@ import {
   AccessToken,
   CreateIngressOptions,
   IngressAudioEncodingPreset,
+  IngressAudioOptions,
   IngressClient,
   IngressInfo,
   IngressInput,
   IngressVideoEncodingPreset,
+  IngressVideoOptions,
   ParticipantInfo,
   ParticipantPermission,
   RoomServiceClient,
+  TrackSource,
 } from "livekit-server-sdk";
-import { TrackSource } from "livekit-server-sdk/dist/proto/livekit_models";
+import { getLiveKitEnv } from "./env";
 
 export type RoomMetadata = {
   creator_identity: string;
@@ -93,7 +96,7 @@ export function getSessionFromReq(req: Request): Session {
   if (!token) {
     throw new Error("No authorization header found");
   }
-  const verified = jwt.verify(token, process.env.LIVEKIT_API_SECRET!);
+  const verified = jwt.verify(token, getLiveKitEnv().apiSecret);
   if (!verified) {
     throw new Error("Invalid token");
   }
@@ -102,19 +105,15 @@ export function getSessionFromReq(req: Request): Session {
 }
 
 export class Controller {
+  private env: ReturnType<typeof getLiveKitEnv>;
   private ingressService: IngressClient;
   private roomService: RoomServiceClient;
 
   constructor() {
-    const httpUrl = process.env
-      .LIVEKIT_WS_URL!.replace("wss://", "https://")
-      .replace("ws://", "http://");
-    this.ingressService = new IngressClient(httpUrl);
-    this.roomService = new RoomServiceClient(
-      httpUrl,
-      process.env.LIVEKIT_API_KEY!,
-      process.env.LIVEKIT_API_SECRET!
-    );
+    this.env = getLiveKitEnv();
+    const { httpUrl, apiKey, apiSecret } = this.env;
+    this.ingressService = new IngressClient(httpUrl, apiKey, apiSecret);
+    this.roomService = new RoomServiceClient(httpUrl, apiKey, apiSecret);
   }
 
   async createIngress({
@@ -141,17 +140,23 @@ export class Controller {
     };
 
     if (ingress_type === "whip") {
-      // https://docs.livekit.io/egress-ingress/ingress/overview/#bypass-transcoding-for-whip-sessions
-      options.bypassTranscoding = true;
+      // Forward WHIP media as-is instead of transcoding it
+      options.enableTranscoding = false;
     } else {
-      options.video = {
+      options.video = new IngressVideoOptions({
         source: TrackSource.CAMERA,
-        preset: IngressVideoEncodingPreset.H264_1080P_30FPS_3_LAYERS,
-      };
-      options.audio = {
+        encodingOptions: {
+          case: "preset",
+          value: IngressVideoEncodingPreset.H264_1080P_30FPS_3_LAYERS,
+        },
+      });
+      options.audio = new IngressAudioOptions({
         source: TrackSource.MICROPHONE,
-        preset: IngressAudioEncodingPreset.OPUS_STEREO_96KBPS,
-      };
+        encodingOptions: {
+          case: "preset",
+          value: IngressAudioEncodingPreset.OPUS_STEREO_96KBPS,
+        },
+      });
     }
 
     const ingress = await this.ingressService.createIngress(
@@ -164,8 +169,8 @@ export class Controller {
     // Create viewer access token
 
     const at = new AccessToken(
-      process.env.LIVEKIT_API_KEY!,
-      process.env.LIVEKIT_API_SECRET!,
+      this.env.apiKey,
+      this.env.apiSecret,
       {
         identity: metadata.creator_identity,
       }
@@ -188,8 +193,8 @@ export class Controller {
       ingress,
       auth_token: authToken,
       connection_details: {
-        ws_url: process.env.LIVEKIT_WS_URL!,
-        token: at.toJwt(),
+        ws_url: this.env.wsUrl,
+        token: await at.toJwt(),
       },
     };
   }
@@ -199,8 +204,8 @@ export class Controller {
     room_name: roomName,
   }: CreateStreamParams): Promise<CreateStreamResponse> {
     const at = new AccessToken(
-      process.env.LIVEKIT_API_KEY!,
-      process.env.LIVEKIT_API_SECRET!,
+      this.env.apiKey,
+      this.env.apiSecret,
       {
         identity: metadata.creator_identity,
       }
@@ -223,8 +228,8 @@ export class Controller {
     });
 
     const connection_details = {
-      ws_url: process.env.LIVEKIT_WS_URL!,
-      token: at.toJwt(),
+      ws_url: this.env.wsUrl,
+      token: await at.toJwt(),
     };
 
     const authToken = this.createAuthToken(roomName, metadata.creator_identity);
@@ -269,8 +274,8 @@ export class Controller {
     }
 
     const at = new AccessToken(
-      process.env.LIVEKIT_API_KEY!,
-      process.env.LIVEKIT_API_SECRET!,
+      this.env.apiKey,
+      this.env.apiSecret,
       {
         identity,
       }
@@ -289,8 +294,8 @@ export class Controller {
     return {
       auth_token: authToken,
       connection_details: {
-        ws_url: process.env.LIVEKIT_WS_URL!,
-        token: at.toJwt(),
+        ws_url: this.env.wsUrl,
+        token: await at.toJwt(),
       },
     };
   }
@@ -314,7 +319,8 @@ export class Controller {
       session.room_name,
       identity
     );
-    const permission = participant.permission || ({} as ParticipantPermission);
+    const permission: Partial<ParticipantPermission> =
+      participant.permission ?? {};
 
     const metadata = this.getOrCreateParticipantMetadata(participant);
     metadata.invited_to_stage = true;
@@ -359,10 +365,11 @@ export class Controller {
 
     const participant = await this.roomService.getParticipant(
       session.room_name,
-      session.identity
+      identity
     );
 
-    const permission = participant.permission || ({} as ParticipantPermission);
+    const permission: Partial<ParticipantPermission> =
+      participant.permission ?? {};
     const metadata = this.getOrCreateParticipantMetadata(participant);
 
     // Reset everything and disallow them from publishing (this will un-publish them automatically)
@@ -384,7 +391,8 @@ export class Controller {
       session.identity
     );
 
-    const permission = participant.permission || ({} as ParticipantPermission);
+    const permission: Partial<ParticipantPermission> =
+      participant.permission ?? {};
     const metadata = this.getOrCreateParticipantMetadata(participant);
     metadata.hand_raised = true;
 
@@ -416,7 +424,7 @@ export class Controller {
   createAuthToken(room_name: string, identity: string) {
     return jwt.sign(
       JSON.stringify({ room_name, identity }),
-      process.env.LIVEKIT_API_SECRET!
+      this.env.apiSecret
     );
   }
 }

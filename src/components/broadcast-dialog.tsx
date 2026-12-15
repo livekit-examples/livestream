@@ -12,12 +12,14 @@ import {
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AllowParticipationInfo } from "./allow-participation-info";
+import { ErrorCallout } from "./error-callout";
 import { Spinner } from "./spinner";
 
 export function BroadcastDialog({ children }: { children: React.ReactNode }) {
   const router = useRouter();
 
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [roomName, setRoomName] = useState("");
   const [name, setName] = useState("");
   const [enableChat, setEnableChat] = useState(true);
@@ -25,6 +27,7 @@ export function BroadcastDialog({ children }: { children: React.ReactNode }) {
 
   const onGoLive = async () => {
     setLoading(true);
+    setError("");
     const res = await fetch("/api/create_stream", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -37,6 +40,11 @@ export function BroadcastDialog({ children }: { children: React.ReactNode }) {
         },
       }),
     });
+    if (!res.ok) {
+      setError((await res.text()) || `Request failed with status ${res.status}`);
+      setLoading(false);
+      return;
+    }
     const {
       auth_token,
       connection_details: { token },
@@ -55,7 +63,7 @@ export function BroadcastDialog({ children }: { children: React.ReactNode }) {
             <Text as="div" size="2" mb="1" weight="bold">
               Room name
             </Text>
-            <TextField.Input
+            <TextField.Root
               type="text"
               placeholder="abcd-1234"
               value={roomName}
@@ -66,7 +74,7 @@ export function BroadcastDialog({ children }: { children: React.ReactNode }) {
             <Text as="div" size="2" mb="1" weight="bold">
               Your name
             </Text>
-            <TextField.Input
+            <TextField.Root
               type="text"
               placeholder="Roger Dunn"
               value={name}
@@ -98,12 +106,15 @@ export function BroadcastDialog({ children }: { children: React.ReactNode }) {
           </Flex>
         </Flex>
 
+        <ErrorCallout message={error} />
+
         <Flex gap="3" mt="6" justify="end">
           <Dialog.Close>
             <Button
               variant="soft"
               color="gray"
               onClick={() => {
+                setError("");
                 setRoomName("");
                 setName("");
                 setEnableChat(true);

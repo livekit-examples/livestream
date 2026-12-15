@@ -22,7 +22,7 @@ export function JoinDialog({ children }: { children: React.ReactNode }) {
             <Text as="div" size="2" mb="1" weight="bold">
               Room name
             </Text>
-            <TextField.Input
+            <TextField.Root
               type="text"
               placeholder="abcd-1234"
               value={roomName}

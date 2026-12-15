@@ -1,6 +1,7 @@
 "use client";
 
 import { Chat } from "@/components/chat";
+import { ErrorCallout } from "@/components/error-callout";
 import { ReactionBar } from "@/components/reaction-bar";
 import { Spinner } from "@/components/spinner";
 import { StreamPlayer } from "@/components/stream-player";
@@ -32,9 +33,11 @@ export default function WatchPage({
   const [authToken, setAuthToken] = useState("");
   const [roomToken, setRoomToken] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const onJoin = async () => {
     setLoading(true);
+    setError("");
     const res = await fetch("/api/join_stream", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -43,6 +46,11 @@ export default function WatchPage({
         identity: name,
       }),
     });
+    if (!res.ok) {
+      setError((await res.text()) || `Request failed with status ${res.status}`);
+      setLoading(false);
+      return;
+    }
     const {
       auth_token,
       connection_details: { token },
@@ -55,7 +63,7 @@ export default function WatchPage({
   if (!authToken || !roomToken) {
     return (
       <Flex align="center" justify="center" className="min-h-screen">
-        <Card className="p-3 w-[380px]">
+        <Card size="3" className="w-[380px]">
           <Heading size="4" className="mb-4">
             Entering {decodeURI(roomName)}
           </Heading>
@@ -63,7 +71,12 @@ export default function WatchPage({
             <Text as="div" size="2" mb="1" weight="bold">
               Your name
             </Text>
-            <TextField.Root>
+            <TextField.Root
+              placeholder="Roger Dunn"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            >
               <TextField.Slot>
                 <Avatar
                   size="1"
@@ -71,14 +84,9 @@ export default function WatchPage({
                   fallback={name ? name[0] : <PersonIcon />}
                 />
               </TextField.Slot>
-              <TextField.Input
-                placeholder="Roger Dunn"
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
             </TextField.Root>
           </label>
+          <ErrorCallout message={error} />
           <Flex gap="3" mt="6" justify="end">
             <Button disabled={!name || loading} onClick={onJoin}>
               {loading ? (
