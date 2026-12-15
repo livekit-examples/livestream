@@ -372,7 +372,7 @@ export class Controller {
 
     const participant = await this.roomService.getParticipant(
       session.room_name,
-      session.identity
+      identity
     );
 
     const permission: Partial<ParticipantPermission> =
