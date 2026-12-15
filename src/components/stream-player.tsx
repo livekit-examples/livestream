@@ -160,7 +160,7 @@ export function StreamPlayer({ isHost = false }) {
       <ConfettiCanvas />
       <StartAudio
         label="Click to allow audio playback"
-        className="absolute top-0 h-full w-full bg-gray-2-translucent text-white"
+        className="absolute top-0 h-full w-full bg-[color-mix(in_srgb,var(--gray-2)_70%,transparent)] text-white"
       />
       <div className="absolute top-0 w-full p-2">
         <Flex justify="between" align="end">

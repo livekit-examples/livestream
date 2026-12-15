@@ -55,7 +55,7 @@ export default function WatchPage({
   if (!authToken || !roomToken) {
     return (
       <Flex align="center" justify="center" className="min-h-screen">
-        <Card className="p-3 w-[380px]">
+        <Card size="3" className="w-[380px]">
           <Heading size="4" className="mb-4">
             Entering {decodeURI(roomName)}
           </Heading>
@@ -63,7 +63,12 @@ export default function WatchPage({
             <Text as="div" size="2" mb="1" weight="bold">
               Your name
             </Text>
-            <TextField.Root>
+            <TextField.Root
+              placeholder="Roger Dunn"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            >
               <TextField.Slot>
                 <Avatar
                   size="1"
@@ -71,12 +76,6 @@ export default function WatchPage({
                   fallback={name ? name[0] : <PersonIcon />}
                 />
               </TextField.Slot>
-              <TextField.Input
-                placeholder="Roger Dunn"
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-              />
             </TextField.Root>
           </label>
           <Flex gap="3" mt="6" justify="end">

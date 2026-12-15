@@ -69,7 +69,7 @@ export function IngressDialog({ children }: { children: React.ReactNode }) {
                 <Text as="div" size="2" mb="1" weight="bold">
                   Server URL
                 </Text>
-                <TextField.Input
+                <TextField.Root
                   type="text"
                   value={ingressResponse.ingress.url}
                   readOnly
@@ -79,7 +79,7 @@ export function IngressDialog({ children }: { children: React.ReactNode }) {
                 <Text as="div" size="2" mb="1" weight="bold">
                   Stream key
                 </Text>
-                <TextField.Input
+                <TextField.Root
                   type="text"
                   value={ingressResponse.ingress.streamKey}
                   readOnly
@@ -106,7 +106,7 @@ export function IngressDialog({ children }: { children: React.ReactNode }) {
                 <Text as="div" size="2" mb="1" weight="bold">
                   Room name
                 </Text>
-                <TextField.Input
+                <TextField.Root
                   type="text"
                   placeholder="abcd-1234"
                   value={roomName}
@@ -117,7 +117,7 @@ export function IngressDialog({ children }: { children: React.ReactNode }) {
                 <Text as="div" size="2" mb="1" weight="bold">
                   Your name
                 </Text>
-                <TextField.Input
+                <TextField.Root
                   type="text"
                   placeholder="Roger Dunn"
                   value={name}
@@ -128,25 +128,17 @@ export function IngressDialog({ children }: { children: React.ReactNode }) {
                 <Text as="div" size="2" mb="1" weight="bold">
                   Ingress type
                 </Text>
-                <RadioGroup.Root>
+                <RadioGroup.Root value={type} onValueChange={setType}>
                   <Flex gap="2" direction="column">
                     <Text as="label" size="2">
                       <Flex gap="2">
-                        <RadioGroup.Item
-                          value="rtmp"
-                          checked={type === "rtmp"}
-                          onClick={() => setType("rtmp")}
-                        />{" "}
+                        <RadioGroup.Item value="rtmp" />{" "}
                         RTMP
                       </Flex>
                     </Text>
                     <Text as="label" size="2">
                       <Flex gap="2">
-                        <RadioGroup.Item
-                          value="whip"
-                          checked={type === "whip"}
-                          onClick={() => setType("whip")}
-                        />{" "}
+                        <RadioGroup.Item value="whip" />{" "}
                         WHIP
                       </Flex>
                     </Text>
