@@ -1,6 +1,7 @@
 "use client";
 
 import { Chat } from "@/components/chat";
+import { ErrorCallout } from "@/components/error-callout";
 import { ReactionBar } from "@/components/reaction-bar";
 import { Spinner } from "@/components/spinner";
 import { StreamPlayer } from "@/components/stream-player";
@@ -32,9 +33,11 @@ export default function WatchPage({
   const [authToken, setAuthToken] = useState("");
   const [roomToken, setRoomToken] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const onJoin = async () => {
     setLoading(true);
+    setError("");
     const res = await fetch("/api/join_stream", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -43,6 +46,11 @@ export default function WatchPage({
         identity: name,
       }),
     });
+    if (!res.ok) {
+      setError((await res.text()) || `Request failed with status ${res.status}`);
+      setLoading(false);
+      return;
+    }
     const {
       auth_token,
       connection_details: { token },
@@ -78,6 +86,7 @@ export default function WatchPage({
               </TextField.Slot>
             </TextField.Root>
           </label>
+          <ErrorCallout message={error} />
           <Flex gap="3" mt="6" justify="end">
             <Button disabled={!name || loading} onClick={onJoin}>
               {loading ? (

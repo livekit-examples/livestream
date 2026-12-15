@@ -15,6 +15,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AllowParticipationInfo } from "./allow-participation-info";
+import { ErrorCallout } from "./error-callout";
 import { Spinner } from "./spinner";
 
 export function IngressDialog({ children }: { children: React.ReactNode }) {
@@ -24,6 +25,7 @@ export function IngressDialog({ children }: { children: React.ReactNode }) {
   const [roomName, setRoomName] = useState("");
   const [name, setName] = useState("");
   const [type, setType] = useState("rtmp");
+  const [error, setError] = useState("");
   const [enableChat, setEnableChat] = useState(true);
   const [allowParticipation, setAllowParticipation] = useState(true);
   const [ingressResponse, setIngressResponse] =
@@ -31,6 +33,7 @@ export function IngressDialog({ children }: { children: React.ReactNode }) {
 
   const onCreateIngress = async () => {
     setLoading(true);
+    setError("");
 
     const res = await fetch("/api/create_ingress", {
       method: "POST",
@@ -45,6 +48,11 @@ export function IngressDialog({ children }: { children: React.ReactNode }) {
         },
       }),
     });
+    if (!res.ok) {
+      setError((await res.text()) || `Request failed with status ${res.status}`);
+      setLoading(false);
+      return;
+    }
 
     setIngressResponse(await res.json());
   };
@@ -170,12 +178,15 @@ export function IngressDialog({ children }: { children: React.ReactNode }) {
               </Flex>
             </Flex>
 
+            <ErrorCallout message={error} />
+
             <Flex gap="3" mt="6" justify="end">
               <Dialog.Close>
                 <Button
                   variant="soft"
                   color="gray"
                   onClick={() => {
+                    setError("");
                     setRoomName("");
                     setName("");
                     setType("rtmp");

@@ -3,9 +3,8 @@ import { Controller, getSessionFromReq } from "@/lib/controller";
 // TODO: validate request with Zod
 
 export async function POST(req: Request) {
-  const controller = new Controller();
-
   try {
+    const controller = new Controller();
     const session = getSessionFromReq(req);
     await controller.raiseHand(session);
 

@@ -16,6 +16,7 @@ import {
   RoomServiceClient,
   TrackSource,
 } from "livekit-server-sdk";
+import { getLiveKitEnv } from "./env";
 
 export type RoomMetadata = {
   creator_identity: string;
@@ -95,7 +96,7 @@ export function getSessionFromReq(req: Request): Session {
   if (!token) {
     throw new Error("No authorization header found");
   }
-  const verified = jwt.verify(token, process.env.LIVEKIT_API_SECRET!);
+  const verified = jwt.verify(token, getLiveKitEnv().apiSecret);
   if (!verified) {
     throw new Error("Invalid token");
   }
@@ -104,23 +105,15 @@ export function getSessionFromReq(req: Request): Session {
 }
 
 export class Controller {
+  private env: ReturnType<typeof getLiveKitEnv>;
   private ingressService: IngressClient;
   private roomService: RoomServiceClient;
 
   constructor() {
-    const httpUrl = process.env
-      .LIVEKIT_WS_URL!.replace("wss://", "https://")
-      .replace("ws://", "http://");
-    this.ingressService = new IngressClient(
-      httpUrl,
-      process.env.LIVEKIT_API_KEY!,
-      process.env.LIVEKIT_API_SECRET!
-    );
-    this.roomService = new RoomServiceClient(
-      httpUrl,
-      process.env.LIVEKIT_API_KEY!,
-      process.env.LIVEKIT_API_SECRET!
-    );
+    this.env = getLiveKitEnv();
+    const { httpUrl, apiKey, apiSecret } = this.env;
+    this.ingressService = new IngressClient(httpUrl, apiKey, apiSecret);
+    this.roomService = new RoomServiceClient(httpUrl, apiKey, apiSecret);
   }
 
   async createIngress({
@@ -176,8 +169,8 @@ export class Controller {
     // Create viewer access token
 
     const at = new AccessToken(
-      process.env.LIVEKIT_API_KEY!,
-      process.env.LIVEKIT_API_SECRET!,
+      this.env.apiKey,
+      this.env.apiSecret,
       {
         identity: metadata.creator_identity,
       }
@@ -200,7 +193,7 @@ export class Controller {
       ingress,
       auth_token: authToken,
       connection_details: {
-        ws_url: process.env.LIVEKIT_WS_URL!,
+        ws_url: this.env.wsUrl,
         token: await at.toJwt(),
       },
     };
@@ -211,8 +204,8 @@ export class Controller {
     room_name: roomName,
   }: CreateStreamParams): Promise<CreateStreamResponse> {
     const at = new AccessToken(
-      process.env.LIVEKIT_API_KEY!,
-      process.env.LIVEKIT_API_SECRET!,
+      this.env.apiKey,
+      this.env.apiSecret,
       {
         identity: metadata.creator_identity,
       }
@@ -235,7 +228,7 @@ export class Controller {
     });
 
     const connection_details = {
-      ws_url: process.env.LIVEKIT_WS_URL!,
+      ws_url: this.env.wsUrl,
       token: await at.toJwt(),
     };
 
@@ -281,8 +274,8 @@ export class Controller {
     }
 
     const at = new AccessToken(
-      process.env.LIVEKIT_API_KEY!,
-      process.env.LIVEKIT_API_SECRET!,
+      this.env.apiKey,
+      this.env.apiSecret,
       {
         identity,
       }
@@ -301,7 +294,7 @@ export class Controller {
     return {
       auth_token: authToken,
       connection_details: {
-        ws_url: process.env.LIVEKIT_WS_URL!,
+        ws_url: this.env.wsUrl,
         token: await at.toJwt(),
       },
     };
@@ -431,7 +424,7 @@ export class Controller {
   createAuthToken(room_name: string, identity: string) {
     return jwt.sign(
       JSON.stringify({ room_name, identity }),
-      process.env.LIVEKIT_API_SECRET!
+      this.env.apiSecret
     );
   }
 }

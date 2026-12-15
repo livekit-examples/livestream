@@ -16,7 +16,7 @@ cd nextjs-livestream
 npm install
 ```
 
-Create a new LiveKit project at [https://cloud.livekit.io](). Then create a new key in your [project settings](). With the provided credentials, create a new .env.development file and fill out the values below:
+Create a new LiveKit project at [https://cloud.livekit.io](). Then create a new key in your [project settings](). With the provided credentials, copy `.env.example` to `.env.local` (git ignores it) and fill out the values below:
 
 ```
 NEXT_PUBLIC_SITE_URL=http://localhost:3000

@@ -1,3 +1,4 @@
+import { getLiveKitEnv } from "@/lib/env";
 import { redirect } from "next/navigation";
 import HostPageImpl from "./page.client";
 
@@ -14,9 +15,7 @@ export default async function HostPage({ searchParams }: PageProps) {
     redirect("/");
   }
 
-  const serverUrl = process.env
-    .LIVEKIT_WS_URL!.replace("wss://", "https://")
-    .replace("ws://", "http://");
+  const serverUrl = getLiveKitEnv().httpUrl;
 
   return <HostPageImpl authToken={at} roomToken={rt} serverUrl={serverUrl} />;
 }

@@ -1,3 +1,4 @@
+import { getLiveKitEnv } from "@/lib/env";
 import { redirect } from "next/navigation";
 import WatchPageImpl from "./page.client";
 
@@ -13,9 +14,7 @@ export default async function WatchPage({ params }: PageProps) {
     redirect("/");
   }
 
-  const serverUrl = process.env
-    .LIVEKIT_WS_URL!.replace("wss://", "https://")
-    .replace("ws://", "http://");
+  const serverUrl = getLiveKitEnv().httpUrl;
 
   return <WatchPageImpl roomName={roomName} serverUrl={serverUrl} />;
 }
