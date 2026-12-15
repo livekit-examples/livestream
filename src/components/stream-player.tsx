@@ -4,11 +4,12 @@ import {
   AudioTrack,
   StartAudio,
   VideoTrack,
+  useConnectionState,
   useDataChannel,
   useLocalParticipant,
   useMediaDeviceSelect,
   useParticipants,
-  useRoomContext,
+  useRoomInfo,
   useTracks,
 } from "@livekit/components-react";
 import { CopyIcon, EyeClosedIcon, EyeOpenIcon } from "@radix-ui/react-icons";
@@ -53,7 +54,8 @@ export function StreamPlayer({ isHost = false }) {
   const [localVideoTrack, setLocalVideoTrack] = useState<LocalVideoTrack>();
   const localVideoEl = useRef<HTMLVideoElement>(null);
 
-  const { metadata, name: roomName, state: roomState } = useRoomContext();
+  const { metadata, name: roomName } = useRoomInfo();
+  const roomState = useConnectionState();
   const roomMetadata = (metadata && JSON.parse(metadata)) as RoomMetadata;
   const { localParticipant } = useLocalParticipant();
   const localMetadata = (localParticipant.metadata &&

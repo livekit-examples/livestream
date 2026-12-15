@@ -4,7 +4,7 @@ import { ParticipantMetadata, RoomMetadata } from "@/lib/controller";
 import {
   useLocalParticipant,
   useParticipants,
-  useRoomContext,
+  useRoomInfo,
 } from "@livekit/components-react";
 import { Cross1Icon, PersonIcon } from "@radix-ui/react-icons";
 import {
@@ -30,9 +30,8 @@ function ParticipantListItem({
   const authToken = useAuthToken();
   const participantMetadata = (participant.metadata &&
     JSON.parse(participant.metadata)) as ParticipantMetadata;
-  const room = useRoomContext();
-  const roomMetadata = (room.metadata &&
-    JSON.parse(room.metadata)) as RoomMetadata;
+  const { metadata } = useRoomInfo();
+  const roomMetadata = (metadata && JSON.parse(metadata)) as RoomMetadata;
 
   const onInvite = async () => {
     // TODO: optimistic update

@@ -2,9 +2,9 @@
 
 import { cn } from "@/lib/utils";
 import {
+  useConnectionState,
   useLocalParticipant,
   useMediaDeviceSelect,
-  useRoomContext,
 } from "@livekit/components-react";
 import { CaretDownIcon } from "@radix-ui/react-icons";
 import { Button, DropdownMenu, Flex } from "@radix-ui/themes";
@@ -15,7 +15,7 @@ export function MediaDeviceSettings() {
   const [micEnabled, setMicEnabled] = useState(true);
   const [camEnabled, setCamEnabled] = useState(true);
 
-  const { state: roomState } = useRoomContext();
+  const roomState = useConnectionState();
   const { localParticipant } = useLocalParticipant();
 
   useEffect(() => {
